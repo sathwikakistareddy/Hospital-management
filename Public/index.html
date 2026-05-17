@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospital Management System</title>
+
+<style>
+
+body{
+    font-family: Arial;
+    background:#f2f2f2;
+    margin:20px;
+}
+
+h1{
+    background:#007bff;
+    color:white;
+    text-align:center;
+    padding:15px;
+    border-radius:5px;
+}
+
+.container{
+    background:white;
+    padding:20px;
+    border-radius:5px;
+    box-shadow:0 0 5px gray;
+}
+
+input{
+    padding:10px;
+    margin:5px;
+    width:200px;
+}
+
+button{
+    padding:10px 15px;
+    background:#007bff;
+    color:white;
+    border:none;
+    cursor:pointer;
+    border-radius:4px;
+}
+
+button:hover{
+    background:#0056b3;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+
+table,th,td{
+    border:1px solid #ccc;
+}
+
+th{
+    background:#007bff;
+    color:white;
+    padding:10px;
+}
+
+td{
+    padding:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🏥 Hospital Management System</h1>
+
+<div class="container">
+
+    <h2>Add Patient</h2>
+
+    <input type="text" id="name" placeholder="Patient Name">
+    <input type="date" id="dob">
+    <button onclick="addPatient()">Add Patient</button>
+
+    <table id="patientTable">
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>DOB</th>
+            <th>Action</th>
+        </tr>
+    </table>
+
+</div>
+
+<script>
+
+async function addPatient(){
+
+    let name = document.getElementById("name").value;
+    let dob = document.getElementById("dob").value;
+
+    if(name=="" || dob==""){
+        alert("Please fill all fields");
+        return;
+    }
+
+    // SEND DATA TO NODE SERVER
+    let response = await fetch("http://localhost:3000/addPatient",{
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+            name:name,
+            dob:dob
+        })
+
+    });
+
+    let data = await response.json();
+
+    alert(data.message);
+
+    loadPatients();
+
+    document.getElementById("name").value="";
+    document.getElementById("dob").value="";
+}
+
+
+// LOAD PATIENTS FROM DATABASE
+async function loadPatients(){
+
+    let response = await fetch("http://localhost:3000/getPatients");
+
+    let patients = await response.json();
+
+    let table = document.getElementById("patientTable");
+
+    table.innerHTML = `
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>DOB</th>
+            <th>Action</th>
+        </tr>
+    `;
+
+    patients.forEach(patient => {
+
+        table.innerHTML += `
+            <tr>
+                <td>${patient.id}</td>
+                <td>${patient.name}</td>
+                <td>${patient.dob}</td>
+                <td>
+                    <button onclick="deletePatient(${patient.id})">
+                        Delete
+                    </button>
+                </td>
+            </tr>
+        `;
+
+    });
+
+}
+
+
+// DELETE PATIENT
+async function deletePatient(id){
+
+    await fetch(`http://localhost:3000/deletePatient/${id}`,{
+        method:"DELETE"
+    });
+
+    loadPatients();
+}
+
+loadPatients();
+
+</script>
+
+</body>
+</html>
